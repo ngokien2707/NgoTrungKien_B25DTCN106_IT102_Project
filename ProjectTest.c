@@ -2,10 +2,19 @@
 #include<string.h>
 #include<ctype.h>
 typedef struct{
+	char nameUser[50];
+	char nameGet[50];
+	int amount;
+	double balance;
+	int checkTransfer;
+}Bill;
+typedef struct{
 	char name[50];
 	char phoneNumber[11];
 	double balance;
 	int status;
+	int transaction;
+	Bill billList[100];
 }GuestInfo;
 // ham check khoang trong va nhap chu cai cho nhap xuat
 int checkNull(){
@@ -116,9 +125,24 @@ void addNewGuestInfo(GuestInfo guestList[],int*lenght){
 			}while(guestList[i].phoneNumber[0] == '\0' ||guestList[i].name[0] == '\0'||isdigit(guestList[i].name[0])||!isdigit(guestList[i].phoneNumber[0]));
 			guestList[i].balance=0;
 			guestList[i].status=1;
+			guestList[i].transaction=0;
 		}
 	*lenght+=n;
 	
+}
+// ham check so du
+int checkBalance(GuestInfo guestList[],int id,int amount){
+	if(guestList[id].balance<=0||amount>guestList[id].balance){
+		return 0;
+	}
+	return 1;
+}
+// ham check status
+int checkStatus(GuestInfo guestList[],int id){
+	if(guestList[id].status==0){
+		return 0;
+	}
+	return 1;
 }
 // ham nhap ID
 
@@ -326,35 +350,158 @@ void sortGuestListByName(GuestInfo guestList[], int lenght) {
     }
     printf("Da sap xep theo ten tu A-Z.\n");
 }
+// 7. Chuc nang chuyen khoan 
+
+
+// Ham luu tru thong tin chuyen khoan nguoi chuyen
+void storageBill(GuestInfo guestList[], int idTransfer, int idGet, int amount){
+    int index = guestList[idTransfer].transaction; // index hien tai
+    strcpy(guestList[idTransfer].billList[index].nameUser, guestList[idTransfer].name);
+    strcpy(guestList[idTransfer].billList[index].nameGet, guestList[idGet].name);
+    guestList[idTransfer].billList[index].amount = amount;
+    guestList[idTransfer].billList[index].balance = guestList[idTransfer].balance;
+    guestList[idTransfer].billList[index].checkTransfer = 1;
+    guestList[idTransfer].transaction++; // tang transaction sau khi luu
+}
+
+// Ham luu tru thong tin chuyen khoan nguoi nhan
+void storageBillGet(GuestInfo guestList[], int idTransfer, int idGet, int amount){
+    int index = guestList[idGet].transaction; // index hien tai
+    strcpy(guestList[idGet].billList[index].nameUser, guestList[idTransfer].name); // nguoi gui
+    strcpy(guestList[idGet].billList[index].nameGet, guestList[idGet].name);       // nguoi nhan
+    guestList[idGet].billList[index].amount = amount;
+    guestList[idGet].billList[index].balance = guestList[idGet].balance;
+    guestList[idGet].billList[index].checkTransfer = 0;
+    guestList[idGet].transaction++; // tang transaction sau khi luu
+}
+
+// chuc nang chuyen khoan 
+
+void transferMoney(GuestInfo guestList[],int lenght){
+		int idOfGuestTransfer;
+		int idOfGuestGet;
+		int amount;
+	do{
+		printf("Nguoi chuyen.\n");
+		idInput(&idOfGuestTransfer,lenght);
+		printf("Nguoi nhan.\n");
+		idInput(&idOfGuestGet,lenght);
+		printf("So tien can chuyen khoan la: ");
+		amount=checkNull();
+		if(idOfGuestTransfer==idOfGuestGet){
+			printf("Khong the chuyen tien cho cung 1 mot nguoi.\nVui long nhap lai.\n");
+		}
+		else if(!checkBalance(guestList,idOfGuestTransfer,amount)){
+			printf("Nguoi dung khong du tien de chuyen khoan.\n");
+			break;
+		}
+		else if(!checkStatus(guestList,idOfGuestTransfer)){
+			printf("Nguoi chuyen da bi khoa tai khoan.");
+			break;
+		}
+		else if(!checkStatus(guestList,idOfGuestGet)){
+			printf("Nguoi chuyen da bi khoa tai khoan.");
+			break;
+		}
+		else{
+			guestList[idOfGuestTransfer].balance-=amount;
+			guestList[idOfGuestGet].balance+=amount;
+			printf("Da chuyen khoan thanh cong.\n");
+			
+			storageBill(guestList,idOfGuestTransfer,idOfGuestGet,amount);
+			
+			storageBillGet(guestList,idOfGuestTransfer,idOfGuestGet,amount);
+		}
+	}while(idOfGuestTransfer==idOfGuestGet);
+}
+// 8. In hoa don
+void printBill(GuestInfo guestList[],int lenght){
+	int choice;
+	int choice_2;
+	int id;
+	int maxChoice=3;
+	int i;
+	int isHave;
+	idInput(&id,lenght);
+	printf("Hien tai nguoi dung dang co %d giao dich.\n",guestList[id].transaction);
+	if(guestList[id].transaction==0){
+		printf("Nguoi dung chua co giao dich nao.\n");
+	}
+	else{
+		do{
+			printf("\n--------------SHOW BILL MENU--------------\n");
+			printf("1. Hien thi giao dich chuyen tien\n");
+			printf("2. Hien thi giao dich nhan tien\n");
+			printf("3. Thoat.\n");
+			printf("Lua chon cua ban la: ");
+			choice=checkToEnter(maxChoice);
+			switch(choice){
+				case 1:
+					isHave=0;
+					for(i=0;i<guestList[id].transaction;i++){
+						if(guestList[id].billList[i].checkTransfer){
+							printf("\n---------------------------------\nName of user: %s\nName of get: %s\nAmount: %d\nBalance: %f\n\n---------------------------------",
+							guestList[id].billList[i].nameUser
+							,guestList[id].billList[i].nameGet
+							,guestList[id].billList[i].amount
+							,guestList[id].billList[i].balance);
+							isHave=1;
+						}
+					}
+					if(!isHave){
+						printf("Khong co giao dich nay.\n");
+					}
+					break;
+				case 2:
+					isHave=0;
+					for(i=0;i<guestList[id].transaction;i++){
+						if(!guestList[id].billList[i].checkTransfer){
+							printf("\n---------------------------------\nName of user: %s\nName of get: %s\nAmount: %d\nBalance: %f\n\n---------------------------------",
+							guestList[id].billList[i].nameUser
+							,guestList[id].billList[i].nameGet
+							,guestList[id].billList[i].amount
+							,guestList[id].billList[i].balance);
+							isHave=1;
+						}
+					}
+					if(!isHave){
+						printf("Khong co giao dich nay.\n");
+					}
+					break;
+			}
+			
+		
+		}while(choice!=3);
+	}
+}
 int main(){
 	int choice,choice_2,choice_3,choice_4;
 	int lenght;
-	GuestInfo guestList[100]={{"Nguyen Van A", "0123456789", 1000000, 1},
-    {"Tran Thi B", "0987654321", 250000, 1},
-    {"Le Van C", "0912345678", 500000, 1},
-    {"Pham Thi D", "0933557799", 1200000, 1},
-    {"Hoang Van E", "0901122334", 300000, 1},
+	GuestInfo guestList[100]={{"Nguyen Van A", "0123456789", 1000000, 1,0},
+    {"Tran Thi B", "0987654321", 250000, 1,0},
+    {"Le Van C", "0912345678", 500000, 1,0},
+    {"Pham Thi D", "0933557799", 1200000, 1,0},
+    {"Hoang Van E", "0901122334", 300000, 1,0},
 
-    {"Nguyen Thi F", "0922334455", 750000, 1},
-    {"Vo Van G",    "0945566778", 2000000, 1},
-    {"Do Thi H",    "0977889900", 650000, 1},
-    {"Bui Van I",   "0966677889", 820000, 1},
-    {"Dang Thi J",  "0955544332", 910000, 1},
+    {"Nguyen Thi F", "0922334455", 750000, 1,0},
+    {"Vo Van G",    "0945566778", 2000000, 1,0},
+    {"Do Thi H",    "0977889900", 650000, 1,0},
+    {"Bui Van I",   "0966677889", 820000, 1,0},
+    {"Dang Thi J",  "0955544332", 910000, 1,0},
 
-    {"Pham Van K",  "0933445566", 400000, 1},
-    {"Tran Thi L",  "0911002200", 1700000, 1},
-    {"Le Van M",    "0944221100", 200000, 1},
-    {"Nguyen Thi N","0977445566", 630000, 1},
-    {"Vo Van O",    "0988112233", 450000, 1},
+    {"Pham Van K",  "0933445566", 400000, 1,0},
+    {"Tran Thi L",  "0911002200", 1700000, 1,0},
+    {"Le Van M",    "0944221100", 200000, 1,0},
+    {"Nguyen Thi N","0977445566", 630000, 1,0},
+    {"Vo Van O",    "0988112233", 450000, 1,0},
 
-    {"Do Thi P",    "0998877665", 2300000, 1},
-    {"Bui Van Q",   "0932114455", 150000, 1},
-    {"Dang Thi R",  "0912998877", 470000, 1},
-    {"Le Van S",    "0909090909", 910000, 1},
-    {"Nguyen Thi T","0989988776", 720000, 1}
+    {"Do Thi P",    "0998877665", 2300000, 1,0},
+    {"Bui Van Q",   "0932114455", 150000, 1,0},
+    {"Dang Thi R",  "0912998877", 470000, 1,0},
+    {"Le Van S",    "0909090909", 910000, 1,0},
+    {"Nguyen Thi T","0989988776", 720000, 1,0}
 	};
 	lenght=20;
-	int isEnter=0;
 	int resultOfSearch;
 	int maxChoice;
 	do{
@@ -365,27 +512,20 @@ int main(){
 		printf("4. Tim kiem tai khoan(ID/Ten).\n");
 		printf("5. Hien thi.\n");
 		printf("6. Sap Xep.\n");
-		printf("7. Thoat.\n");
+		printf("7. Chuyen tien.\n");
+		printf("8. In hoa don.\n");
+		printf("9. Thoat.\n");
 		printf("Lua chon cua ban la: \n");
-		maxChoice=7;
+		maxChoice=9;
 		choice=checkToEnter(maxChoice);
 		switch(choice){
 			case 1:
 				addNewGuestInfo(guestList,&lenght);
-				isEnter=1;
 				break;
 			case 2:
-				if(!isEnter){
-					printf("vui long nhap thong tin khach hang truoc khi dung cac chuc nang khac.\n");
-					break;
-				}
 				updateGuestInfo(guestList,lenght);
 				break;
 			case 3:
-				if(!isEnter){
-					printf("vui long nhap thong tin khach hang truoc khi dung cac chuc nang khac.\n");
-					break;
-				}
 				do{
 					printf("\n----------ACCOUNT OPERATION MENU---------\n");
 					printf("1. Khoa tai khoan\n");
@@ -405,10 +545,6 @@ int main(){
 				}while(choice_3!=3);
 				break;
 			case 4:
-				if(!isEnter){
-					printf("vui long nhap thong tin khach hang truoc khi dung cac chuc nang khac.\n");
-					break;
-				}
 				do{
 					printf("\n----------SEARCH MENU---------\n");
 					printf("1. Tim kiem theo id.\n");
@@ -457,7 +593,13 @@ int main(){
 				}while(choice_4!=3);
 			
 				break;
+				case 7: 
+					transferMoney(guestList,lenght);
+					break;
+				case 8:
+					printBill(guestList,lenght);
+					break;
 		}
-	}while(choice!=7);
+	}while(choice!=9);
 	return 0;
 }
